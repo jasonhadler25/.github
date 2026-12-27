@@ -69,7 +69,7 @@ A target outside both tiers gets a clear refusal at build time.
 
 Complexity arrives in small, reasonable pieces. Each change makes sense on the day it lands, and a year later there are three ways to walk the same tree. No single diff will show you this. You have to read the whole module at once.
 
-So we hold simplicity audits, apart from the hunt for bugs. A reviewer asked for both will chase the bugs and forget the clutter. We give AI models from three families the entire module, a free hand, and one question: what could be simpler, or gone? The [prompt](simplicity-audit-prompt.md) is yours to use.
+So we hold simplicity audits, apart from the hunt for bugs. A reviewer asked for both will chase the bugs and forget the clutter. We give AI models from three families this manual, the entire module, a free hand, and one question: what could be simpler, or gone? Reading the manual first — especially [Chapter 7: Contracts, modes, and shifting obligation to callers](07-contracts-and-caller-obligations.md) — keeps reviewers aligned with our principles rather than assuming generic defaults. The [prompt](simplicity-audit-prompt.md) is yours to use.
 
 Each proposal names the lines, the simpler replacement, and the cost. We then weigh it against the promises we have made to users. Whatever keeps those promises and shortens the code is a candidate to land now, even when it is disruptive, and it passes the same tests and review as any other change.
 
@@ -84,5 +84,6 @@ Decide who a document is for, and write to that person. These chapters are for p
 - [Chapter 4: Compiler checks and lints](04-compiler-checks-and-lints.md) — what should break a build
 - [Chapter 5: Pre-registered audits](05-preregistered-audits.md) — publishing the question before the answer
 - [Chapter 6: Formal verification](06-formal-verification.md) — proofs, and the specifications they lean on
+- [Chapter 7: Contracts, modes, and shifting obligation to callers](07-contracts-and-caller-obligations.md) — why explicit contracts, fail-stop behavior, single useful modes, and caller-side control beat silent fallbacks
 
 The [organization profile](../profile/README.md) describes the projects themselves.

@@ -40,4 +40,4 @@ Our kernel proofs cover the assembly, for the input shapes they state. The Rust 
 
 A proof makes the list of things you must rely on shorter. Write down what remains on the list, and put it where your readers will find it.
 
-*Back to [Chapter 1: How we build software](01-philosophy.md) · [Organization profile](../profile/README.md)*
+*Next: [Chapter 7: Contracts, modes, and shifting obligation to callers](07-contracts-and-caller-obligations.md)*

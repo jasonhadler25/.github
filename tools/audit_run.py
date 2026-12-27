@@ -314,6 +314,19 @@ def git_bytes(repo: Path, args: list[str]) -> bytes:
     return res.stdout
 
 
+def load_ssf_manual() -> str:
+    """Load all numbered chapters (`manual/[0-9][0-9]-*.md`) of the Servil Software Factory Manual."""
+    manual_dir = Path(__file__).resolve().parent.parent / "manual"
+    chapters = sorted(manual_dir.glob("[0-9][0-9]-*.md"))
+    if not chapters:
+        raise FileNotFoundError(f"no numbered manual chapters found under {manual_dir}")
+    chunks: list[str] = []
+    for ch in chapters:
+        content = ch.read_text(encoding="utf-8")
+        chunks.append(f"\n===== MANUAL: manual/{ch.name} ({len(content.splitlines())} lines) =====\n{content}")
+    return "\n".join(chunks)
+
+
 def assemble_partition_prompt(manifest: dict, manifest_dir: Path, repo: Path, part: dict) -> bytes:
     tpl_path = manifest_dir / part["template"]
     template = tpl_path.read_text(encoding="utf-8")
@@ -347,8 +360,10 @@ def assemble_partition_prompt(manifest: dict, manifest_dir: Path, repo: Path, pa
         .replace("{{CANDIDATE_COMMIT}}", head)
         .replace("{{CANDIDATE_BOLT_ID}}", str(manifest["candidate_bolt_id"]))
         .replace("{{PARTITION_NAME}}", str(part["name"]))
-        .replace("{{CONTEXT}}", payload)
     )
+    if "{{MANUAL}}" in rendered:
+        rendered = rendered.replace("{{MANUAL}}", load_ssf_manual())
+    rendered = rendered.replace("{{CONTEXT}}", payload)
     return rendered.encode("utf-8")
 
 

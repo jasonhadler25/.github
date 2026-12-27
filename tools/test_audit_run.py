@@ -502,6 +502,34 @@ class AuditRunTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "missing required.*CONTEXT"):
                 audit_run.assemble_partition_prompt(manifest, root, root, part)
 
+    def test_assemble_partition_prompt_expands_manual_placeholder(self):
+        import subprocess
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+            subprocess.run(["git", "config", "user.email", "t@example.invalid"], cwd=root, check=True)
+            subprocess.run(["git", "config", "user.name", "T"], cwd=root, check=True)
+            (root / "README.md").write_text("hello world\n", encoding="utf-8")
+            subprocess.run(["git", "add", "README.md"], cwd=root, check=True)
+            subprocess.run(["git", "commit", "-q", "--no-verify", "-m", "init"], cwd=root, check=True)
+            head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
+            (root / "tpl.txt").write_text("MANUAL:\n{{MANUAL}}\nCODE:\n{{CONTEXT}}\n", encoding="utf-8")
+            manifest = {
+                "release": "v0.1.0",
+                "repository": "https://example.invalid/repo",
+                "candidate_commit": head,
+                "candidate_bolt_id": "b3:" + "0" * 52,
+            }
+            part = {"name": "p1", "template": "tpl.txt", "mode": "git-files", "paths": ["README.md"]}
+            rendered = audit_run.assemble_partition_prompt(manifest, root, root, part).decode("utf-8")
+            self.assertNotIn("{{MANUAL}}", rendered)
+            self.assertIn("manual/01-philosophy.md", rendered)
+            self.assertIn("manual/07-contracts-and-caller-obligations.md", rendered)
+            self.assertIn("adjust_thruster_angle()", rendered)
+            self.assertIn("hello world", rendered)
+            self.assertLess(rendered.index("manual/01-philosophy.md"), rendered.index("hello world"))
+
 
 if __name__ == "__main__":
     unittest.main()
