@@ -1,17 +1,68 @@
-# Simplicity, Consistency, and Elegance Audit Prompt Template
+# Simplicity, Consistency, and Elegance Audit Playbook
 
-Canonical prompt template for Servil Software Factory **Simplicity, Consistency, and Elegance Audits** (see [Manual Chapter 1: Simplicity Audits](01-philosophy.md#hold-audits-that-look-only-for-deletions)).
+The canonical playbook and prompt template for Servil Software Factory **Simplicity, Consistency, and Elegance Audits** (see [Chapter 1: Hold audits that look only for deletions](01-philosophy.md#hold-audits-that-look-only-for-deletions)). This is the exact playbook we run ourselves, and anyone can run it on any repository.
 
-Run with fresh-context reviewers from three different model families (e.g., via [`tools/audit_run.py`](../tools/audit_run.py)) on whole modules or crates rather than narrow diffs.
+## How to run one
 
-## Design rules for using this template
+1. **Scope whole modules or crates, not narrow diffs.** Pick the full public surface and core implementation files you want fresh eyes to read all at once (for example, `src/*.rs` plus the crate-root README or `SPEC.md`), pinned to a specific commit.
+2. **Run three independent model families with the full Manual bundled first.** Fresh-context reviewers need the complete Servil Software Factory Manual (`manual/01-*.md` through `manual/08-*.md`) *ahead* of the codebase snapshot so they evaluate against explicit contracts, minimum useful modes, and caller-side control rather than generic "convenience" defaults.
 
-- **Include the Servil Software Factory Manual before the codebase snapshot.** Fresh-context reviewers cannot browse links; attach all numbered chapters (`manual/01-philosophy.md` through `manual/07-contracts-and-caller-obligations.md`) in `{{MANUAL}}` (supported automatically by [`tools/audit_run.py`](../tools/audit_run.py)) and ask the auditors to read the manual before auditing the code. That way auditors understand why we choose explicit contracts, fail-stop over silent fallbacks, minimum useful modes, and shifting obligation to callers — rather than reflexively proposing generic "convenience" defaults.
-- **Do not add a "Hard invariants" wall to the prompt.** Let reviewers question anything — including local caches, on-disk formats, internal architecture, CLI/API surfaces, and assumptions that maintainers stopped noticing (and even push back on a manual principle if they see a concrete case where it hurts real users). When *we* evaluate the reports afterwards, we weigh each proposal against the project's explicit protected-vs.-unprotected boundaries (for example, keeping already-published Git history verifiable read-only and preserving users' recorded observations and forensic evidence, while treating disposable caches, internal encodings, and APIs as fair game).
-- **No deferred ideas.** The whole point of a Simplicity Audit is to surface important, disruptive refactorings, deletions, and re-imaginations *before* release so we do them immediately rather than carrying geological strata forward.
-- **No rigid bug-class checklists.** Keep the prompt open and centered on real users, real workflows, and real clarity so reviewers surface what actually matters most.
+   Using [`tools/audit_run.py`](../tools/audit_run.py) (Python 3 stdlib only, requires `OPENROUTER_API_KEY`):
 
-## Template
+   ```sh
+   # Clone this repo for the Manual chapters and runner:
+   git clone https://github.com/servil-software-factory/.github.git ssf-dotgithub
+
+   # Option A: deterministic manifest mode (auto-expands {{MANUAL}} and {{CONTEXT}} from pinned Git objects)
+   python3 ssf-dotgithub/tools/audit_run.py build \
+     --manifest simplicity-manifest.json --repo /path/to/your-repo --out-dir ./simplicity-out
+   python3 ssf-dotgithub/tools/audit_run.py run \
+     --manifest simplicity-manifest.json --repo /path/to/your-repo --out-dir ./simplicity-out
+
+   # Option B: direct ad-hoc 3-family run on a rendered prompt file
+   python3 ssf-dotgithub/tools/audit_run.py ask \
+     --three-families --effort high --prompt-file ./prompt.txt --out-dir ./simplicity-out
+   ```
+
+   Minimal `simplicity-manifest.json` (uses the exact prompt template below as `template`):
+
+   ```json
+   {
+     "schema": "ssf-preregistered-audit-v1",
+     "release": "simplicity-YYYY-MM-DD",
+     "repository": "https://github.com/ORG/REPO",
+     "candidate_commit": "<40-hex-commit>",
+     "candidate_bolt_id": "b3:<52-crockford-or-none>",
+     "models": [
+       {"id": "anthropic/claude-fable-5.2", "effort": "high"},
+       {"id": "google/gemini-4-neon", "effort": "high"},
+       {"id": "openai/gpt-6.3-astra", "effort": "high"}
+     ],
+     "partitions": [
+       {
+         "name": "core",
+         "template": "ssf-dotgithub/manual/simplicity-audit-prompt.md",
+         "mode": "git-files",
+         "paths": ["README.md", "src/lib.rs"]
+       }
+     ]
+   }
+   ```
+
+3. **Triage every high-impact proposal on its own merits.**
+   - Read all three raw reports in full. Evaluate **every** proposed deletion or unification individually — including bold ideas raised by only one of the three models. Majority voting filters out the bravest deletions.
+   - Anchor every trade-off to the project's explicit public Contract (see [Chapter 2](02-contracts-and-caller-obligations.md#where-users-and-engineers-find-the-contract)). Keep what the public Contract promises (or intentionally revise it with a clear changelog entry when the win warrants it); simplify or delete internal mechanisms freely, even if internal unit tests currently exercise them.
+   - When an auditor or maintainer uses the phrase **"best effort"** or **"fallback"** to defend keeping a mechanism, pause and re-read [Chapter 1: Delete first](01-philosophy.md#delete-first) and [Chapter 2](02-contracts-and-caller-obligations.md).
+   - Land accepted simplifications immediately rather than parking them in a "later" list, through the same tests, Causal Testing, and cross-family landing review as any other change.
+
+## Design rules for the prompt
+
+- **Include the full Servil Software Factory Manual before the codebase snapshot.** Attach all numbered chapters (`manual/01-*.md` through `manual/08-*.md`) in `{{MANUAL}}` (expanded automatically by [`tools/audit_run.py`](../tools/audit_run.py)) so fresh-context reviewers read our principles first.
+- **Give reviewers a free hand.** Leave out any "Hard invariants" wall so auditors can question local caches, on-disk formats, internal architecture, CLI/API surfaces, and settled assumptions — and even challenge a manual principle when they see a concrete case where it hurts real users. Evaluate boundaries afterward against the project's public Contract.
+- **Act on big refactorings now.** Ask auditors to surface large, disruptive, or incompatible improvements directly rather than splitting them into a "deferred" bucket.
+- **Keep the prompt centered on users and clarity.** Leave out rigid bug-class checklists so the audit stays focused on simplicity, consistency, and real user workflows.
+
+## Prompt template
 
 ```text
 Expert design audit: **simplicity, consistency, and elegance** of {{PROJECT}} at {{CANDIDATE_COMMIT}}.

@@ -26,4 +26,21 @@ I have two reasons:
 
 ---
 
-*Back to [Chapter 1: How we build software](01-philosophy.md) · [Organization profile](../profile/README.md)*
+## Where users and engineers find the Contract
+
+A contract only helps callers and auditors when anyone glancing at the project can find it immediately and tell what is promised apart from what is internal.
+
+Make the Contract obvious from **both** user landing pages:
+
+1. **The repository `README.md`** (as shown on GitHub) — either containing the Contract directly or linking prominently to it ("Go here to see the contract this codebase supports").
+2. **The crate or module API documentation** (as shown on docs.rs / crates.io, i.e., crate-root `src/lib.rs` and public type/function signatures) — likewise either stating the Contract directly or linking straight to it (for CLI tools and wire protocols, linking to the normative `SPEC.md`).
+
+State plainly in that Contract:
+- **What callers may rely on:** public types, preconditions, postconditions, failure mode (fail-stop vs. `Result`), resource and performance guarantees (such as zero threads, zero heap, or explicit initialization), and wire or on-disk format stability.
+- **What stays internal:** private helpers, disposable local caches, and internal diagnostic details.
+
+Engineers and auditors anchor design and deletion decisions to this stated Contract. Public API and specification tests enforce the Contract; internal unit tests verify that today's implementation behaves as written, while leaving internal mechanisms free to simplify or delete whenever a cleaner design wins.
+
+---
+
+*Next: [Chapter 3: Crash-only fault handling](03-crash-only.md)*

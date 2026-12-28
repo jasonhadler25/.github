@@ -48,8 +48,8 @@ The [full report](https://github.com/servil-software-factory/BLAKE3/blob/next/au
 
 ## What an audit can tell you
 
-An audit is a search. It shows what these models found in this code with these prompts, and a quiet result leaves room for bugs that nobody noticed. That is why it works alongside [causal tests](02-causal-testing.md) and [proofs](06-formal-verification.md).
+An audit is a search. It shows what these models found in this code with these prompts, and a quiet result leaves room for bugs that nobody noticed. That is why it works alongside [causal tests](04-causal-testing.md) and [proofs](08-formal-verification.md).
 
 You can check our work at any point. Rebuild a prompt and compare its digest. Read a raw report beside the ledger and see whether we answered it fairly. Or give the same prompt to a model we didn't use, and tell us what it finds.
 
-*Next: [Chapter 6: Formal verification](06-formal-verification.md)*
+*Next: [Chapter 8: Formal verification](08-formal-verification.md)*

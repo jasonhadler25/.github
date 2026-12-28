@@ -101,8 +101,8 @@ Keep regression tests for old bugs even though they are green every day. Being g
 
 ## Where it fits
 
-Use causal testing alongside [proofs](06-formal-verification.md), [schedule checking](https://github.com/awslabs/shuttle), and guard pages, which catch the rare bugs that tests seldom meet. It replaced automated mutation testing in our shop, and the [decision log](../guides/decisions.md) has the numbers.
+Use causal testing alongside [proofs](08-formal-verification.md), [schedule checking](https://github.com/awslabs/shuttle), and guard pages, which catch the rare bugs that tests seldom meet. It replaced automated mutation testing in our shop, and the [decision log](../guides/decisions.md) has the numbers.
 
 To begin, take the next bug you fix. Write the test first, and run it before you touch the code.
 
-*Next: [Chapter 3: Supply chain](03-supply-chain.md)*
+*Next: [Chapter 5: Supply chain](05-supply-chain.md)*

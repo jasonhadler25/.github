@@ -24,7 +24,7 @@ State the assumptions as well. A proof may take for granted that a hash function
 
 ## Break the kernel on purpose
 
-A proof tool that accepts everything looks just like one that is working. We plant bugs in the kernels, such as a wrong rotation or a read past the end of a buffer, and make sure the proof rejects each one. This is the habit of [causal testing](02-causal-testing.md), applied to a stricter judge.
+A proof tool that accepts everything looks just like one that is working. We plant bugs in the kernels, such as a wrong rotation or a read past the end of a buffer, and make sure the proof rejects each one. This is the habit of [causal testing](04-causal-testing.md), applied to a stricter judge.
 
 The tool's picture of the processor needs checking, too. If we misunderstand an instruction, we may write the kernel and the proof with the same misunderstanding. So we run instructions on real processors or reference simulators, and compare the results with the model.
 
@@ -36,8 +36,8 @@ The [BLAKE3 quality manual](https://github.com/servil-software-factory/BLAKE3/bl
 
 ## Know where the proof stops
 
-Our kernel proofs cover the assembly, for the input shapes they state. The Rust around the kernels is held to account by types, tests, and [audits](05-preregistered-audits.md). Beneath everything sit the compiler and the hardware, which we rely on just as you do.
+Our kernel proofs cover the assembly, for the input shapes they state. The Rust around the kernels is held to account by types, tests, and [audits](07-preregistered-audits.md). Beneath everything sit the compiler and the hardware, which we rely on just as you do.
 
 A proof makes the list of things you must rely on shorter. Write down what remains on the list, and put it where your readers will find it.
 
-*Next: [Chapter 7: Contracts, modes, and shifting obligation to callers](07-contracts-and-caller-obligations.md)*
+*Back to [Chapter 1: How we build software](01-philosophy.md) · [Organization profile](../profile/README.md)*

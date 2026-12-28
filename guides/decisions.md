@@ -8,7 +8,7 @@ From Sep 10 to Nov 28, 2026 (`2,016` commits on `BLAKE3-Servil`), we ran diff-sc
 
 - **Cost:** `5,225` lines of custom Python sharding/caching wrappers, `12` survivor-list files (`1,335` lines), `238` commits spent maintaining `known-*.txt`, `81` Mac gate failures from survivor-list drift (e.g., renaming `== 0` to `!= 0` breaking a checked-in row), and `~20–30%` extra landing cycles.
 - **Serious bugs caught** (wrong digests, UB, hangs, crashes, security issues): effectively zero. Real bugs were caught instead by cross-family AI reviews/audits, stateful type refactoring (`BLAKE3#499`, dropping blinded audit findings from `168` to `29`), differential tests, Shuttle concurrency models, and Z3 proofs.
-- **Outcome:** Replaced blind mutant generation with [Causal Testing](../manual/02-causal-testing.md) (`cargo-causal` deterministic red→green commit checks, median `7.8 s` across a 24-commit back-test, paired with cross-family semantic fault planting during landing review) and deleted `5,225` lines of mutation-list wrappers.
+- **Outcome:** Replaced blind mutant generation with [Causal Testing](../manual/04-causal-testing.md) (`cargo-causal` deterministic red→green commit checks, median `7.8 s` across a 24-commit back-test, paired with cross-family semantic fault planting during landing review) and deleted `5,225` lines of mutation-list wrappers.
 
 ## 2. Prebuilt Windows x86-64 release `.exe` binaries via `x86_64-pc-windows-gnu` containers
 
@@ -22,7 +22,7 @@ For **prebuilt GitHub Release `.exe` binaries** (`git-bolt`, `b3sum`, `jj-bolt`)
 
 ## 3. Empirical compiler and Clippy lint policy
 
-Our [Chapter 4 lint policy](../manual/04-compiler-checks-and-lints.md) rests on three primary sources:
+Our [Chapter 6 lint policy](../manual/06-compiler-checks-and-lints.md) rests on three primary sources:
 
 - **RustSec advisory corpus:** Out of `1,621` advisories in [`rustsec/advisory-db`](https://github.com/rustsec/advisory-db) (`1,320` security and unsoundness advisories excluding `unmaintained` and `notice`), `504` (`38.2%`) involve memory safety or soundness (overlapping categories: `316` memory corruption, `114` memory exposure, `69` thread-safety, `245` soundness). Only `3 / 1,320` (`~0.2%`) stemmed from truncating integer casts — `RUSTSEC-2024-0363` (`sqlx`), `RUSTSEC-2024-0365` (`diesel`), and `RUSTSEC-2026-0069` (`hpke-rs`) — all at external wire-protocol length-encoding boundaries. `0 / 1,320` involved `print_stdout`/`print_stderr`.
 - **Published empirical studies:**

@@ -1,6 +1,6 @@
 # Contributor Guide: `git-bolt` Integrity and Landing
 
-All Servil Software Factory repositories enforce independent 256-bit BLAKE3 commit, tag, and workflow-pin integrity via [`git-bolt`](https://github.com/servil-software-factory/git-bolt) (or [`jj-bolt`](https://github.com/servil-software-factory/jj-bolt) for Jujutsu users). See [Manual Chapter 3: Supply chain](../manual/03-supply-chain.md) for the security model.
+All Servil Software Factory repositories enforce independent 256-bit BLAKE3 commit, tag, and workflow-pin integrity via [`git-bolt`](https://github.com/servil-software-factory/git-bolt) (or [`jj-bolt`](https://github.com/servil-software-factory/jj-bolt) for Jujutsu users). See [Manual Chapter 5: Supply chain](../manual/05-supply-chain.md) for the security model.
 
 ## 1. One-time setup (Git 2.56+, SHA-1 and SHA-256 repos)
 

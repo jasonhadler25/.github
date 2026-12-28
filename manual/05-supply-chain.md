@@ -45,7 +45,7 @@ A release is not finished when `cargo publish` exits zero. It is finished when t
 
 **Build it more than once.** Separate x86-64 and AArch64 machines build the crates independently, and their outputs must be identical. A tampered builder would have to fool its neighbor too.
 
-**Check before publishing.** Automated checks confirm that the version numbers agree, the tag matches its commit, the digests are correct, and the [pre-release audits](05-preregistered-audits.md) are complete. Any failure stops the release.
+**Check before publishing.** Automated checks confirm that the version numbers agree, the tag matches its commit, the digests are correct, and the [pre-release audits](07-preregistered-audits.md) are complete. Any failure stops the release.
 
 **Keep credentials brief.** We create a narrow publishing token just before the upload and revoke it just after, whether or not the upload succeeded.
 
@@ -61,16 +61,16 @@ A reproducible build lets a stranger check our work without asking us for anythi
 
 ## Where these defenses stop
 
-**Compilers, operating systems, and hardware.** A malicious compiler or processor can subvert any program built or run on it. Our [machine-code proofs](06-formal-verification.md) check assembled kernels directly, which narrows what we ask of the assembler. The surrounding Rust still relies on the compiler.
+**Compilers, operating systems, and hardware.** A malicious compiler or processor can subvert any program built or run on it. Our [machine-code proofs](08-formal-verification.md) check assembled kernels directly, which narrows what we ask of the assembler. The surrounding Rust still relies on the compiler.
 
 **Registries and code hosts.** Pinned digests and rebuilds detect a substituted file. They help the person who checks, so check.
 
 **Signatures.** Our prebuilt binaries ship with SHA-256 and BLAKE3 digests rather than Authenticode or Apple codesign signatures. Compare the digest with the one published for the release before you run the file.
 
-**Our own mistakes.** Owning the code means owning its bugs. We look for those with [causal testing](02-causal-testing.md), proofs, and audits.
+**Our own mistakes.** Owning the code means owning its bugs. We look for those with [causal testing](04-causal-testing.md), proofs, and audits.
 
 ## Where to start
 
 Go through your dependency list and remove one thing you can do without. Pin your CI actions to commit hashes. Then download your latest release, rebuild it from source, and compare the two. If they differ, you have learned something worth an afternoon.
 
-*Next: [Chapter 4: Compiler checks and lints](04-compiler-checks-and-lints.md)*
+*Next: [Chapter 6: Compiler checks and lints](06-compiler-checks-and-lints.md)*

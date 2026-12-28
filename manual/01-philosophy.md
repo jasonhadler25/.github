@@ -24,7 +24,9 @@ Every type, flag, file, and mode asks something of everyone who reads the code a
 
 Read your own diff as an inventory, and make each item account for itself. When two pieces of code do the same job, keep one and give it two callers. When a new path replaces an old one, remove the old one while you still remember how it worked.
 
-When fixing a bug in an auxiliary or best-effort mechanism drags in harder plumbing — raw OS syscalls, undocumented APIs (`ntdll`), watchdog threads, signal or `alarm` hacks, pipe-readiness probes, or intricate cross-platform subprocess tests — stop and question the mechanism rather than hardening it. Do not replace one complication with a cleverer complication just to keep an optional side-effect alive.
+**Tripwire words: "best effort" and "fallback".** Whenever you, a colleague, or an auditor hear yourself saying *"best effort"* or *"fallback"*, pause and re-read this section and [Chapter 2: Contracts, modes, and shifting obligation to callers](02-contracts-and-caller-obligations.md). Either do the thing in the one and only best way, fail-stop cleanly, or delete the mechanism.
+
+Anchor every retention decision to the project's explicit public Contract (see [Chapter 2](02-contracts-and-caller-obligations.md#where-users-and-engineers-find-the-contract)). Internal helpers, caches, and internal unit tests serve today's implementation and remain free to simplify or delete whenever a cleaner design wins.
 
 Rely on your eye, too. Code that looks beautiful to a fresh reader is usually code that has been understood.
 
@@ -34,23 +36,13 @@ A comment that says "caller must" is a request. A type is a rule, and the compil
 
 We put invariants behind private fields and checked constructors, and let guard objects clean up after themselves. Our own code goes through the same checked doors as everyone else's. After we rebuilt the stateful types in BLAKE3-Servil this way, we ran twelve blinded audits comparing the old code with the new. Findings fell from 168 to 29.
 
-Some conditions can only be checked while the program runs. Where a broken one could mean a wrong answer or damaged memory, the check stays on in release builds, and the program stops. We build [crash-only software](https://www.usenix.org/conference/hotos-ix/crash-only-software): a clean stop is easier to reason about than a clever recovery that nobody has practiced.
-
-## Stop cleanly on faults, and skip best-effort memory zeroing
-
-Cryptographic codebases often accumulate `wipe_bytes`, `Drop`-time secret zeroing, `black_box` scrubbing loops, and pre-panic buffer wipes. Unless normal execution continues and the functional contract requires clearing a buffer, we leave them out:
-
-- **Abort on detected faults.** When an internal self-check fails — a corrupted cache, a failed pre-release signature self-check, a glitch-hardening mismatch, or a broken invariant — either the hardware is malfunctioning or the code has a bug. Stop immediately via un-catchable termination (`std::process::abort()` on host OSes, hardware trap or `panic = "abort"` on bare-metal `#![no_std]`) rather than scrubbing buffers and unwinding into corrupted state.
-- **No I/O, threads, timers, or OS plumbing on the fail-stop path.** Once an unrecoverable fault triggers crash-only termination, the sole contract is *do not continue*. Do not write "best-effort" diagnostics to `stderr`, probe pipe readiness, arm `alarm`/`poll` watchdogs, spawn threads, or query raw OS handles before aborting. Attempting non-blocking I/O inside a dying library inevitably brings in pipe-blocking hazards, shared-handle mutations, signal clobbering, and hundreds of lines of platform-specific tests. Terminate immediately and uniformly across every operating system and platform; let the crash signal, core dump, and stack trace tell the engineer where it stopped.
-- **State the post-fault contract plainly.** Promising to wipe every caller buffer before any panic breaks silently on a single missed `assert!` and encourages unsafe `catch_unwind` recovery. Tell callers the real contract instead: build production binaries with `panic = "abort"`, never wrap fault-sensitive cryptographic calls in `catch_unwind`, and treat caller-owned output buffers as unspecified after abnormal termination.
-- **Skip best-effort secret zeroization.** Source-level zeroing cannot erase CPU or SIMD registers, compiler stack spills, or caller frames, and scrubbing derived scratch while long-lived root keys remain in memory adds no real protection. Meanwhile it costs hot-loop barriers, `Drop` glue and unwind metadata, and extra formal-verification boilerplate (where panics model aborts anyway).
-- **Clear state only when execution genuinely continues.** Resetting a reusable hasher or clearing a buffer on a normal `Result::Err` that the caller legitimately reuses is part of the functional contract — distinct from aborting on a fault or performing memory-forensics theater.
+Some conditions can only be checked while the program runs. Where a broken one could mean a wrong answer or damaged memory, keep the check active in release builds and terminate cleanly — see [Chapter 3: Crash-only fault handling](03-crash-only.md).
 
 ## Rely on a check after you have seen it catch a mistake
 
 A smoke alarm that has never gone off may be working perfectly, or it may have no battery. Press the test button.
 
-We press it everywhere. A regression test must catch the bug on the old code. A proof tool must reject a kernel we have broken on purpose. A dependency gate must turn away a forbidden crate. [Chapter 2](02-causal-testing.md) shows how to do this for ordinary tests, and it is the easiest of our habits to borrow.
+We press it everywhere. A regression test must catch the bug on the old code. A proof tool must reject a kernel we have broken on purpose. A dependency gate must turn away a forbidden crate. [Chapter 4](04-causal-testing.md) shows how to do this for ordinary tests, and it is the easiest of our habits to borrow.
 
 ## Treat speed as part of the job
 
@@ -64,7 +56,7 @@ We sort supported platforms into two tiers. Both meet the same standard of corre
 
 **Tier 1** is proved, and tuned on dedicated native hardware: Linux x86-64, Windows x86-64, macOS AArch64, and Linux AArch64, along with bare-metal `*-unknown-none` targets that share those kernels.
 
-**Tier 2** is proved to the same standard and tested in CI or emulation, with best-effort speed: 64-bit RISC-V and Arm Cortex-M. Quirks of a particular chip or board come to us through reports from the people who own one.
+**Tier 2** is proved to the same standard and tested in CI or emulation, without dedicated-hardware tuning: 64-bit RISC-V and Arm Cortex-M. Quirks of a particular chip or board come to us through reports from the people who own one.
 
 A target outside both tiers gets a clear refusal at build time.
 
@@ -72,9 +64,9 @@ A target outside both tiers gets a clear refusal at build time.
 
 Complexity arrives in small, reasonable pieces. Each change makes sense on the day it lands, and a year later there are three ways to walk the same tree. No single diff will show you this. You have to read the whole module at once.
 
-So we hold simplicity audits, apart from the hunt for bugs. A reviewer asked for both will chase the bugs and forget the clutter. We give AI models from three families this manual, the entire module, a free hand, and one question: what could be simpler, or gone? Reading the manual first — especially [Chapter 7: Contracts, modes, and shifting obligation to callers](07-contracts-and-caller-obligations.md) — keeps reviewers aligned with our principles rather than assuming generic defaults. The [prompt](simplicity-audit-prompt.md) is yours to use.
+So we hold simplicity audits, apart from the hunt for bugs. A reviewer asked for both will chase the bugs and forget the clutter. We give AI models from three families this manual, the entire module, a free hand, and one question: what could be simpler, or gone? Reading the manual first — especially [Chapter 2: Contracts, modes, and shifting obligation to callers](02-contracts-and-caller-obligations.md) — keeps reviewers aligned with our principles rather than assuming generic defaults. The [playbook and prompt](simplicity-audit-prompt.md) are the exact ones we use ourselves.
 
-Each proposal names the lines, the simpler replacement, and the cost. We then weigh it against the promises we have made to users. Whatever keeps those promises and shortens the code is a candidate to land now, even when it is disruptive, and it passes the same tests and review as any other change.
+Each proposal names the lines, the simpler replacement, and the cost. We evaluate every high-impact proposal on its own merits against the project's public Contract — including bold deletions spotted by just one auditor. Whatever honors the Contract and shortens the code is a candidate to land now, even when it is disruptive, and it passes the same tests and review as any other change.
 
 ## Write for one reader at a time
 
@@ -82,11 +74,12 @@ Decide who a document is for, and write to that person. These chapters are for p
 
 ## The rest of the manual
 
-- [Chapter 2: Causal testing](02-causal-testing.md) — tests that prove a change did something
-- [Chapter 3: Supply chain](03-supply-chain.md) — relying on less, and pinning the rest
-- [Chapter 4: Compiler checks and lints](04-compiler-checks-and-lints.md) — what should break a build
-- [Chapter 5: Pre-registered audits](05-preregistered-audits.md) — publishing the question before the answer
-- [Chapter 6: Formal verification](06-formal-verification.md) — proofs, and the specifications they lean on
-- [Chapter 7: Contracts, modes, and shifting obligation to callers](07-contracts-and-caller-obligations.md) — why explicit contracts, fail-stop behavior, single useful modes, and caller-side control beat silent fallbacks
+- [Chapter 2: Contracts, modes, and shifting obligation to callers](02-contracts-and-caller-obligations.md) — explicit contracts, minimum useful modes, never falling back, and shifting obligation and control to callers
+- [Chapter 3: Crash-only fault handling](03-crash-only.md) — terminating cleanly on faults with zero fail-stop I/O and skipping memory-forensics theater
+- [Chapter 4: Causal testing](04-causal-testing.md) — tests that prove a change did something
+- [Chapter 5: Supply chain](05-supply-chain.md) — relying on less, and pinning the rest
+- [Chapter 6: Compiler checks and lints](06-compiler-checks-and-lints.md) — what should break a build
+- [Chapter 7: Pre-registered audits](07-preregistered-audits.md) — publishing the question before the answer
+- [Chapter 8: Formal verification](08-formal-verification.md) — proofs, and the specifications they lean on
 
 The [organization profile](../profile/README.md) describes the projects themselves.
