@@ -327,9 +327,17 @@ def load_ssf_manual() -> str:
     return "\n".join(chunks)
 
 
+def extract_template_body(text: str) -> str:
+    """If a template file is a Markdown playbook containing a `## Prompt template`
+    fenced block, return just that fenced block so explanatory prose mentioning
+    placeholders is never duplicated or sent to the model."""
+    m = re.search(r"^## Prompt template\s*\n+```[^\n]*\n(.*?)\n```", text, flags=re.MULTILINE | re.DOTALL)
+    return m.group(1) + "\n" if m else text
+
+
 def assemble_partition_prompt(manifest: dict, manifest_dir: Path, repo: Path, part: dict) -> bytes:
     tpl_path = manifest_dir / part["template"]
-    template = tpl_path.read_text(encoding="utf-8")
+    template = extract_template_body(tpl_path.read_text(encoding="utf-8"))
     if "{{CONTEXT}}" not in template:
         raise ValueError(
             f"partition {part['name']!r} template {str(tpl_path)!r} is missing required '{{{{CONTEXT}}}}' placeholder"
@@ -355,6 +363,7 @@ def assemble_partition_prompt(manifest: dict, manifest_dir: Path, repo: Path, pa
 
     rendered = (
         template.replace("{{RELEASE}}", str(manifest["release"]))
+        .replace("{{PROJECT}}", str(manifest.get("project") or manifest["repository"]))
         .replace("{{REPOSITORY}}", str(manifest["repository"]))
         .replace("{{BASE_REF}}", str(part.get("base_ref") or manifest.get("base_ref") or ""))
         .replace("{{CANDIDATE_COMMIT}}", head)

@@ -532,6 +532,35 @@ class AuditRunTests(unittest.TestCase):
             self.assertIn("hello world", rendered)
             self.assertLess(rendered.index("manual/01-philosophy.md"), rendered.index("hello world"))
 
+    def test_assemble_partition_prompt_handles_playbook_markdown_template(self):
+        import subprocess
+        import tempfile
+        playbook = Path(__file__).resolve().parent.parent / "manual" / "simplicity-audit-prompt.md"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+            subprocess.run(["git", "config", "user.email", "t@example.invalid"], cwd=root, check=True)
+            subprocess.run(["git", "config", "user.name", "T"], cwd=root, check=True)
+            (root / "README.md").write_text("hello playbook\n", encoding="utf-8")
+            subprocess.run(["git", "add", "README.md"], cwd=root, check=True)
+            subprocess.run(["git", "commit", "-q", "--no-verify", "-m", "init"], cwd=root, check=True)
+            head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
+            manifest = {
+                "release": "simplicity-test",
+                "repository": "https://example.invalid/repo",
+                "candidate_commit": head,
+                "candidate_bolt_id": "none",
+            }
+            part = {"name": "core", "template": str(playbook), "mode": "git-files", "paths": ["README.md"]}
+            rendered = audit_run.assemble_partition_prompt(manifest, root, root, part).decode("utf-8")
+            self.assertNotIn("# Simplicity, Consistency, and Elegance Audit Playbook", rendered)
+            self.assertNotIn("{{PROJECT}}", rendered)
+            self.assertNotIn("{{MANUAL}}", rendered)
+            self.assertNotIn("{{CONTEXT}}", rendered)
+            self.assertIn("https://example.invalid/repo", rendered)
+            self.assertEqual(rendered.count("===== MANUAL: manual/01-philosophy.md"), 1)
+            self.assertEqual(rendered.count("===== FILE: README.md"), 1)
+
 
 if __name__ == "__main__":
     unittest.main()
